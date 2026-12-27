@@ -1,0 +1,66 @@
+---
+- name: Практика управления файлами
+  hosts: my_servers
+  gather_facts: false
+  vars:
+    demo_file: "{{ playbook_dir }}/ansible_test.txt"
+    original_content: "test_file_content"
+    updated_content: "updated_file_content"
+  tasks:
+    - name: 1. Создать файл
+      ansible.builtin.copy:
+        dest: "{{ demo_file }}"
+        content: "{{ original_content }}\n"
+        mode: '0644'
+
+    - name: 2. Проверить исходное содержимое
+      ansible.builtin.command:
+        argv: [cat, "{{ demo_file }}"]
+      register: original
+      changed_when: false
+
+    - name: Показать исходное содержимое
+      ansible.builtin.debug:
+        var: original.stdout
+
+    - name: Убедиться, что исходное содержимое корректно
+      ansible.builtin.assert:
+        that:
+          - original.stdout == original_content
+
+    - name: 3. Изменить содержимое
+      ansible.builtin.copy:
+        dest: "{{ demo_file }}"
+        content: "{{ updated_content }}\n"
+        mode: '0644'
+
+    - name: Проверить изменённое содержимое
+      ansible.builtin.command:
+        argv: [cat, "{{ demo_file }}"]
+      register: changed_content
+      changed_when: false
+
+    - name: Показать изменённое содержимое
+      ansible.builtin.debug:
+        var: changed_content.stdout
+
+    - name: Убедиться, что содержимое изменилось
+      ansible.builtin.assert:
+        that:
+          - changed_content.stdout == updated_content
+
+    - name: 4. Удалить файл
+      ansible.builtin.file:
+        path: "{{ demo_file }}"
+        state: absent
+
+    - name: Проверить состояние файла
+      ansible.builtin.stat:
+        path: "{{ demo_file }}"
+      register: final_state
+
+    - name: Убедиться, что файл удалён
+      ansible.builtin.assert:
+        that:
+          - not final_state.stat.exists
+        success_msg: "Файл создан, проверен, изменён и удалён."

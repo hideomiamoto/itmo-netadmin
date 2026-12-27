@@ -1,0 +1,67 @@
+---
+- name: Установить Caddy из репозитория Ubuntu
+  ansible.builtin.apt:
+    name: caddy
+    update_cache: true
+    cache_valid_time: 3600
+    state: present
+
+- name: Создать каталог сайта
+  ansible.builtin.file:
+    path: "{{ site_root }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Добавить собственную HTML-страницу
+  ansible.builtin.copy:
+    src: index.html
+    dest: "{{ site_root }}/index.html"
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Создать каталог журналов
+  ansible.builtin.file:
+    path: "{{ log.directory }}"
+    state: directory
+    owner: caddy
+    group: caddy
+    mode: '0750'
+
+- name: Подготовить файл журнала с правами сервиса
+  ansible.builtin.file:
+    path: "{{ log.file }}"
+    state: touch
+    owner: caddy
+    group: caddy
+    mode: '0640'
+    access_time: preserve
+    modification_time: preserve
+
+- name: Сформировать и проверить Caddyfile из шаблона Jinja2
+  ansible.builtin.template:
+    src: Caddyfile.j2
+    dest: /etc/caddy/Caddyfile
+    owner: root
+    group: root
+    mode: '0644'
+    backup: true
+    validate: 'caddy validate --config %s --adapter caddyfile'
+  notify: Перезагрузить Caddy
+
+- name: Запустить и включить Caddy
+  ansible.builtin.service:
+    name: caddy
+    enabled: true
+    state: started
+
+- name: Применить новую конфигурацию
+  ansible.builtin.meta: flush_handlers
+
+- name: Дождаться доступности HTTPS на localhost
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: 443
+    timeout: 45

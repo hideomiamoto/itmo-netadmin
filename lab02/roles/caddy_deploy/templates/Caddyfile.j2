@@ -1,0 +1,13 @@
+{{ domain_name }} {
+    bind 127.0.0.1
+    tls internal
+    root * {{ site_root }}
+    file_server
+    header {{ custom_header_name }} "{{ custom_header_value }}"
+
+    log {
+        output file {{ log.file }}
+        format json
+        level {{ log.level }}
+    }
+}

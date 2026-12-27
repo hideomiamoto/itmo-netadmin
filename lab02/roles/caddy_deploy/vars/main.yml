@@ -1,0 +1,9 @@
+---
+domain_name: localhost
+site_root: /var/www/lab02
+custom_header_name: X-Lab
+custom_header_value: Ansible-Caddy
+log:
+  directory: /var/log/caddy
+  file: /var/log/caddy/lab02-access.log
+  level: INFO

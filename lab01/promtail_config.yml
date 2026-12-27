@@ -1,0 +1,19 @@
+# Promtail читает журнал Nextcloud из общего Docker volume.
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/promtail/positions.yml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: nextcloud
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: nextcloud_logs
+          __path__: /opt/nc_data/*.log

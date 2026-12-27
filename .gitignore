@@ -1,0 +1,38 @@
+# Credentials and machine-specific settings
+.env
+.env.*
+!.env.example
+*.local
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519
+.pgpass
+.ssh/
+.aws/
+
+# Generated data and working artifacts
+*.zip
+*.log
+*.retry
+stage*-checks.txt
+work/
+results/
+volumes/
+__pycache__/
+.venv/
+.pytest_cache/
+node_modules/
+lab02/ansible_test.txt
+lab02/caddy-root.crt
+lab02/headers.txt
+lab02/page.html
+
+# macOS
+.DS_Store
+._*
+__MACOSX/

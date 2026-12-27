@@ -1,0 +1,42 @@
+zabbix_export:
+  version: '6.4'
+  template_groups:
+    - uuid: a571c0d144b14fd4a87a9d9b2aa9fcd6
+      name: Templates/Applications
+  templates:
+    - uuid: a6165d391a474a9fb24bee9f0ae57e9e
+      template: 'Template Nextcloud Status'
+      name: 'Template Nextcloud Status'
+      description: 'Проверка режима обслуживания Nextcloud через status.php.'
+      groups:
+        - name: Templates/Applications
+      items:
+        - uuid: a987740f595d4b57a9281f2bc2dae8dc
+          name: 'Состояние Nextcloud'
+          type: HTTP_AGENT
+          key: nextcloud.maintenance
+          delay: 30s
+          history: 7d
+          trends: '0'
+          value_type: TEXT
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.body.maintenance
+            - type: STR_REPLACE
+              parameters:
+                - 'false'
+                - healthy
+            - type: STR_REPLACE
+              parameters:
+                - 'true'
+                - unhealthy
+          url: 'http://{HOST.HOST}/status.php'
+          output_format: JSON
+          triggers:
+            - uuid: a984f3e66ca842a3a455bcf1c2fc5c8e
+              expression: 'last(/Template Nextcloud Status/nextcloud.maintenance)="unhealthy"'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'last(/Template Nextcloud Status/nextcloud.maintenance)="healthy"'
+              name: 'Nextcloud находится в режиме обслуживания'
+              priority: HIGH

@@ -1,0 +1,88 @@
+services:
+  pg-master:
+    build: .
+    image: lab03-postgres-patroni:15
+    container_name: pg-master
+    hostname: pg-master
+    restart: always
+    environment: &patroni-environment
+      PATRONI_SUPERUSER_PASSWORD: "${PATRONI_SUPERUSER_PASSWORD:?Set PATRONI_SUPERUSER_PASSWORD in lab03/.env}"
+      PATRONI_REPLICATION_PASSWORD: "${PATRONI_REPLICATION_PASSWORD:?Set PATRONI_REPLICATION_PASSWORD in lab03/.env}"
+    depends_on:
+      zoo:
+        condition: service_healthy
+    expose:
+      - "8008"
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pg-master:/var/lib/postgresql/data
+    command: ["patroni", "/postgres0.yml"]
+
+  pg-slave:
+    image: lab03-postgres-patroni:15
+    pull_policy: never
+    container_name: pg-slave
+    hostname: pg-slave
+    restart: always
+    environment: *patroni-environment
+    depends_on:
+      zoo:
+        condition: service_healthy
+    expose:
+      - "8008"
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - pg-slave:/var/lib/postgresql/data
+    command: ["patroni", "/postgres1.yml"]
+
+  zoo:
+    image: confluentinc/cp-zookeeper:7.7.1
+    container_name: zoo
+    hostname: zoo
+    restart: always
+    ports:
+      - "127.0.0.1:2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: "2181"
+      ZOOKEEPER_TICK_TIME: "2000"
+    healthcheck:
+      test: ["CMD", "cub", "zk-ready", "localhost:2181", "5"]
+      interval: 5s
+      timeout: 10s
+      retries: 12
+    volumes:
+      - zoo-data:/var/lib/zookeeper/data
+      - zoo-log:/var/lib/zookeeper/log
+
+  haproxy:
+    image: haproxy:3.0
+    container_name: postgres_entrypoint
+    restart: always
+    depends_on:
+      - pg-master
+      - pg-slave
+    ports:
+      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:7001:7001"
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    configs:
+      - source: haproxy-start-state
+        target: /usr/local/etc/haproxy/start-state
+
+configs:
+  # HAProxy 3.0 loads both backends as DOWN until Patroni confirms their roles.
+  haproxy-start-state:
+    content: |
+      1
+      # be_id be_name srv_id srv_name srv_addr srv_op_state srv_admin_state srv_uweight srv_iweight srv_time_since_last_change srv_check_status srv_check_result srv_check_health srv_check_state srv_agent_state bk_f_forced_id srv_f_forced_id srv_fqdn srv_port srvrecord
+      10 postgres 1 pg-master - 0 0 1 1 0 1 0 0 6 0 1 1 pg-master 5432 -
+      10 postgres 2 pg-slave - 0 0 1 1 0 1 0 0 6 0 1 1 pg-slave 5432 -
+
+volumes:
+  pg-master:
+  pg-slave:
+  zoo-data:
+  zoo-log:
